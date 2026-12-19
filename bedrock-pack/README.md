@@ -1,4 +1,4 @@
-# WECIDE Bedrock utilities
+# WECIDE Bedrock utilities — 1.5.0
 
 Android launcher companion and Minecraft Bedrock Behavior Pack. This pack is an API-based utility pack, not a modified Minecraft APK or an injected client.
 
@@ -11,7 +11,7 @@ Android launcher companion and Minecraft Bedrock Behavior Pack. This pack is an 
 - Armor overview by equipment slot, including durability where the API exposes it.
 - Held-item name, selected hotbar slot and durability summary.
 - Active effects list with remaining duration.
-- Nearby-entity count and count of entities exposing a health component.
+- Nearby-entity count plus a short list of nearby living entities with distance and health, when exposed by the API.
 - World information: dimension, day, time of day and biome when supported by the runtime.
 - Waypoints HOME/A/B/C, list/select, rename, delete, dimension-aware distance display.
 - Three local settings profiles (save/load), reset, language toggle and configurable prefix.
