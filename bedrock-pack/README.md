@@ -1,25 +1,36 @@
-# WECIDE Bedrock prototype
+# WECIDE Bedrock utilities
 
-This is an early, installable Behavior Pack prototype — not a finished client and not an Android APK.
+Android launcher companion and Minecraft Bedrock Behavior Pack. This pack is an API-based utility pack, not a modified Minecraft APK or an injected client.
 
-## Included and implemented
-- Compass opens the WECIDE menu (only when the item-use event comes from a player).
-- Per-player HUD settings: coordinates, dimension, world day, low-health warning and low-hunger warning.
-- Actionbar HUD for coordinates, dimension and optional world day.
-- Save the current position as HOME and display saved waypoint coordinates.
-- Settings and waypoint data are stored on the player as dynamic properties.
+## Implemented in this source revision
 
-## Install
-1. Download the `WECIDE.mcpack` artifact from the successful GitHub Actions run.
-2. Open the file on Android and choose Minecraft.
-3. Activate the Behavior Pack in a test world.
-4. Hold/use a compass to open WECIDE.
+- Compass opens the WECIDE menu.
+- HUD toggles: coordinates, dimension, day/time, health, hunger, heading, held item, armor-piece count, active-effect count and selected-waypoint distance.
+- Configurable HUD refresh cadence and compact/expanded actionbar formatting.
+- Health and hunger alerts with tick-based cooldowns.
+- Armor overview by equipment slot, including durability where the API exposes it.
+- Held-item name, selected hotbar slot and durability summary.
+- Active effects list with remaining duration.
+- Nearby-entity count and count of entities exposing a health component.
+- World information: dimension, day, time of day and biome when supported by the runtime.
+- Waypoints HOME/A/B/C, list/select, rename, delete, dimension-aware distance display.
+- Three local settings profiles (save/load), reset, language toggle and configurable prefix.
+- Welcome message setting and about/status screens.
+- Persistent settings and waypoint data stored as player dynamic properties.
 
 ## Important limits
-- This pack does not modify Minecraft's APK or process and does not provide an external overlay.
-- It does not teleport players; waypoints currently save and display coordinates only.
-- It does not contain automatic PvP attacks or hidden server bypasses.
-- A server/world must allow the pack and its Script API dependencies. It cannot be guaranteed to work on every public server.
-- Syntax, manifest and archive checks run in CI; actual in-game testing on Minecraft 26.70 is still required.
 
-The build pipeline enforces a maximum archive size of 5 MiB. The limit is a ceiling, not a reason to add filler files.
+- This code uses the Bedrock Script API. It does not read Minecraft process memory, inject into the game, draw an arbitrary Android overlay over Minecraft, or bypass server protections.
+- Biome, equipment, inventory and effect details depend on the exact Bedrock runtime and world permissions. If a component is unavailable, the UI reports limited data or omits it.
+- Nearby entity counts include only entities visible through the Script API in the current dimension and query radius. They are not an ESP or through-wall player tracker.
+- This is not a 40-feature completion claim. The 40-item WECIDE target remains a tracked roadmap; features that require unavailable APIs (for example reliable remote-player target data, FPS, ping, exact PvP damage or arbitrary overlay drawing) are not represented as working.
+- No automatic attacks, aim automation, hidden injection or server bypass.
+- CI checks JavaScript syntax, manifest structure, source-level feature wiring, and archive integrity. A CI pass does not replace an in-game test on Minecraft Bedrock 26.70 and the target Android device.
+
+## Install
+
+1. Download the `WECIDE-Bedrock-pack` artifact from the latest successful **Build WECIDE Bedrock pack** workflow.
+2. Open the `.mcpack` on Android and choose Minecraft.
+3. Activate the Behavior Pack in a test world with Script API support.
+4. Use a compass to open the WECIDE menu.
+
