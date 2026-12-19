@@ -67,6 +67,9 @@ jobs:
           node --check /tmp/wecide-main.mjs
           echo "main.js: syntax valid"
 
+      - name: Run source tests
+        run: node --test tests/wecide-source.test.mjs
+
       - name: Build .mcpack archive
         shell: bash
         run: |
