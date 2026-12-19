@@ -109,14 +109,16 @@ function showSettings(player) {
     .toggle("Active effects", s.effects).toggle("Heading", s.heading)
     .toggle("Waypoint distance", s.waypointDistance).toggle("Compact HUD", s.compact)
     .toggle("Durability alerts", s.durabilityAlerts)
+    .toggle("Welcome message", s.welcome)
     .slider("Durability warning (%)", 5, 80, 5, s.durabilityThreshold)
+    .slider("HUD refresh (seconds)", 1, 5, 1, s.refreshSeconds)
     .show(player).then(r => {
       if (r.canceled || !r.formValues) return;
       const v = r.formValues;
       saveSettings(player, { ...s, coordinates:v[0], dimension:v[1], clock:v[2], health:v[3],
         hunger:v[4], healthAlerts:v[5], hungerAlerts:v[6], armor:v[7], heldItem:v[8],
         effects:v[9], heading:v[10], waypointDistance:v[11], compact:v[12],
-        durabilityAlerts:v[13], durabilityThreshold:v[14] });
+        durabilityAlerts:v[13], welcome:v[14], durabilityThreshold:v[15], refreshSeconds:v[16] });
       tell(player, lang(s, "Настройки сохранены.", "Settings saved."));
     }).catch(() => tell(player, "Settings form unavailable."));
 }
@@ -158,7 +160,10 @@ function showWaypoints(player) {
         else {
           const next = String(x.formValues[1] || "").trim().slice(0, 20);
           if (!next) return tell(player, "Name cannot be empty.");
-          points[next] = points[old]; delete points[old]; saveWaypoints(player, points); tell(player, old + " renamed.");
+          if (next !== old && Object.prototype.hasOwnProperty.call(points, next)) return tell(player, "A waypoint with that name already exists.");
+          points[next] = points[old]; delete points[old]; saveWaypoints(player, points);
+          if (pget(player, "wecide:selected_waypoint", "HOME") === old) pset(player, "wecide:selected_waypoint", next);
+          tell(player, old + " renamed.");
         }
       });
     } else openMain(player);
