@@ -6,7 +6,9 @@ Android launcher companion and Minecraft Bedrock Behavior Pack. This pack is an 
 
 - Compass opens the WECIDE menu.
 - HUD toggles: coordinates, dimension, day/time, health, hunger, heading, held item, armor-piece count, active-effect count and selected-waypoint distance.
-- Configurable HUD refresh cadence and compact/expanded actionbar formatting.
+- Configurable HUD refresh cadence (1–5 seconds) and compact/expanded actionbar formatting.
+- In-menu controls for the welcome message and durability warning threshold.
+- Waypoint rename protection against duplicate names; renaming the selected waypoint keeps it selected.
 - Health and hunger alerts with tick-based cooldowns.
 - Armor overview by equipment slot, including durability where the API exposes it.
 - Held-item name, selected hotbar slot and durability summary.
