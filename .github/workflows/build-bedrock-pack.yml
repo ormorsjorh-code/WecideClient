@@ -77,7 +77,9 @@ jobs:
           cd ..
           test -s dist/WECIDE.mcpack
           unzip -t dist/WECIDE.mcpack
-          echo "WECIDE.mcpack: archive integrity valid"
+          size=$(stat -c%s dist/WECIDE.mcpack)
+          test "$size" -le 5242880
+          echo "WECIDE.mcpack: archive integrity valid; ${size} bytes (limit: 5242880)"
 
       - name: Upload installable pack artifact
         uses: actions/upload-artifact@v4
