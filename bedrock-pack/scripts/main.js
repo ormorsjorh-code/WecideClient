@@ -188,6 +188,22 @@ function showStatus(player) {
 }
 function showArmor(player) { tell(player, armorSummary(player)); }
 function showEffects(player) { tell(player, effectSummary(player)); }
+function showInventory(player) {
+  const container = inventoryOf(player);
+  if (!container) return tell(player, "Inventory component unavailable.");
+  const totals = new Map();
+  let occupied = 0;
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (!item) continue;
+    occupied++;
+    totals.set(item.typeId, (totals.get(item.typeId) || 0) + item.amount);
+  }
+  const lines = [...totals.entries()].sort((a,b) => a[0].localeCompare(b[0]))
+    .map(([id,count]) => id.replace("minecraft:","") + " ×" + count);
+  tell(player, "Inventory: " + occupied + "/" + container.size + " slots used\\n" +
+    (lines.length ? lines.join("\\n") : "Empty"));
+}
 function showNearby(player) {
   const list = nearbyEntities(player, 16);
   tell(player, "Entities within 16 blocks: " + list.length +
@@ -202,7 +218,7 @@ function openMain(player) {
   new ActionFormData().title("§5WECIDE").body("Bedrock utility client")
     .button("HUD settings").button("Waypoints").button("Quick status")
     .button("Armor & durability").button("Active effects").button("Nearby entities")
-    .button("World information").button("Profiles").button("Language RU / EN")
+    .button("World information").button("Inventory summary").button("Profiles").button("Language RU / EN")
     .button("Customize prefix").button("Reset settings").button("About / API status")
     .show(player).then(r => {
       if (r.canceled) return;
@@ -216,10 +232,10 @@ function openMain(player) {
         case 6: showWorldInfo(player); break;
         case 7: showProfiles(player); break;
         case 8: { const s=settingsFor(player); s.language=s.language==="ru"?"en":"ru"; saveSettings(player,s); tell(player,"Language: "+s.language); break; }
-        case 9: new ModalFormData().title("WECIDE • Prefix").textField("Prefix (max 16 chars)", "[WECIDE] ", settingsFor(player).prefix.replace(/§./g,"").slice(0,16))
+        case 10: new ModalFormData().title("WECIDE • Prefix").textField("Prefix (max 16 chars)", "[WECIDE] ", settingsFor(player).prefix.replace(/§./g,"").slice(0,16))
           .show(player).then(x=>{ if(!x.canceled&&x.formValues){const s=settingsFor(player);s.prefix=String(x.formValues[0]||"").slice(0,16)+"§r ";saveSettings(player,s);tell(player,"Prefix saved.");}}); break;
-        case 10: saveSettings(player,{...DEFAULTS}); tell(player,"Settings reset."); break;
-        case 11: tell(player,"WECIDE • stable Script API utilities. No process injection or automatic attacks."); break;
+        case 11: saveSettings(player,{...DEFAULTS}); tell(player,"Settings reset."); break;
+        case 12: tell(player,"WECIDE • stable Script API utilities. No process injection or automatic attacks."); break;
       }
     }).catch(() => tell(player, "Menu unavailable."));
 }
