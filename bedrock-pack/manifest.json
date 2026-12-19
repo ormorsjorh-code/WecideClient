@@ -4,11 +4,7 @@
     "name": "WECIDE",
     "description": "WECIDE Bedrock utilities and HUD for Minecraft Bedrock 26.70",
     "uuid": "8b6c2b21-7d7e-4e1b-9a13-8c8f6c2a1001",
-    "version": [
-      1,
-      5,
-      0
-    ],
+    "version": [1, 6, 0],
     "min_engine_version": [
       1,
       21,
@@ -20,11 +16,7 @@
       "type": "script",
       "language": "javascript",
       "uuid": "8b6c2b21-7d7e-4e1b-9a13-8c8f6c2a1002",
-      "version": [
-        1,
-        5,
-        0
-      ],
+      "version": [1, 6, 0],
       "entry": "scripts/main.js"
     }
   ],
