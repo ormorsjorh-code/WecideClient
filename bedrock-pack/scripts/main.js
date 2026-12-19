@@ -2,8 +2,8 @@ import { world, system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const PREFIX = "§5[WECIDE]§r ";
-const SETTINGS_KEY = "wecide:settings:";
-const WAYPOINT_KEY = "wecide:waypoints:";
+const SETTINGS_KEY = "wecide:settings";
+const WAYPOINT_KEY = "wecide:waypoints";
 const TICK_INTERVAL = 20;
 
 function readJson(key, fallback) {
@@ -19,8 +19,21 @@ function writeJson(key, value) {
   world.setDynamicProperty(key, JSON.stringify(value));
 }
 
+function playerJson(player, key, fallback) {
+  try {
+    const raw = player.getDynamicProperty(key);
+    return typeof raw === "string" ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function savePlayerJson(player, key, value) {
+  player.setDynamicProperty(key, JSON.stringify(value));
+}
+
 function settingsFor(player) {
-  return readJson(SETTINGS_KEY + player.id, {
+  return playerJson(player, SETTINGS_KEY, {
     coordinates: true,
     dimension: true,
     clock: false,
@@ -53,7 +66,7 @@ function openSettings(player) {
     .then(result => {
       if (result.canceled || !result.formValues) return;
       const [coordinates, dimension, clock, healthAlerts, hungerAlerts] = result.formValues;
-      writeJson(SETTINGS_KEY + player.id, {
+      savePlayerJson(player, SETTINGS_KEY, {
         coordinates, dimension, clock, healthAlerts, hungerAlerts
       });
       tell(player, "Settings saved.");
@@ -62,9 +75,9 @@ function openSettings(player) {
 }
 
 function openWaypoints(player) {
-  const points = readJson(WAYPOINT_KEY + player.id, {});
+  const points = playerJson(player, WAYPOINT_KEY, {});
   const form = new ActionFormData().title("WECIDE • Waypoints")
-    .body("Save your current position or teleport to a saved point (teleport requires cheats/permission).")
+    .body("Save your current position and view saved coordinates. WECIDE does not teleport you.")
     .button("Save current position as HOME")
     .button("Show saved waypoints")
     .button("Back");
@@ -73,7 +86,7 @@ function openWaypoints(player) {
     if (result.selection === 0) {
       const p = player.location;
       points.HOME = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id };
-      writeJson(WAYPOINT_KEY + player.id, points);
+      savePlayerJson(player, WAYPOINT_KEY, points);
       tell(player, "HOME saved.");
     } else if (result.selection === 1) {
       const entries = Object.entries(points);
@@ -105,9 +118,10 @@ function openMain(player) {
 }
 
 world.afterEvents.itemUse.subscribe(event => {
-  if (event.itemStack.typeId === "minecraft:compass") {
-    openMain(event.source);
-  }
+  if (event.itemStack.typeId !== "minecraft:compass") return;
+  const player = event.source;
+  if (!player || player.typeId !== "minecraft:player") return;
+  openMain(player);
 });
 
 system.runInterval(() => {
