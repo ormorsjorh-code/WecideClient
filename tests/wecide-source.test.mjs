@@ -26,7 +26,7 @@ test("source parses as an ES module", async () => {
 test("core gameplay utility features are wired to menu or HUD", () => {
   for (const token of [
     "showSettings", "showWaypoints", "showProfiles", "showStatus",
-    "showArmor", "showEffects", "showNearby", "showWorldInfo",
+    "showArmor", "showEffects", "showNearby", "showWorldInfo", "showInventory",
     "updateHud", "checkAlerts", "saveProfile", "loadProfile",
     "minecraft:durability", "minecraft:equippable", "minecraft:inventory",
     "getEffects()", "getBiome(", "getEntities("
