@@ -1,32 +1,86 @@
 name: Build WECIDE Bedrock pack
 
-on:
+'on':
   push:
+    branches: [main]
     paths:
       - "bedrock-pack/**"
       - ".github/workflows/build-bedrock-pack.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: wecide-bedrock-pack-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  validate-and-package:
+    name: Validate and package .mcpack
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: Validate manifest
-        run: node -e "JSON.parse(require('fs').readFileSync('bedrock-pack/manifest.json','utf8')); console.log('manifest.json: valid JSON')"
-      - name: Validate JavaScript syntax
+          node-version: "22"
+
+      - name: Validate required files
+        shell: bash
         run: |
+          set -euo pipefail
+          test -s bedrock-pack/manifest.json
+          test -s bedrock-pack/scripts/main.js
+          test -s bedrock-pack/README.md
+          echo "Required Bedrock pack files are present."
+
+      - name: Validate manifest JSON and required fields
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('bedrock-pack/manifest.json', 'utf8'));
+          if (manifest.format_version !== 2) throw new Error('manifest.format_version must be 2');
+          if (!manifest.header?.name || !manifest.header?.uuid || !manifest.header?.version) {
+            throw new Error('manifest.header is missing name, uuid, or version');
+          }
+          if (!Array.isArray(manifest.modules) || manifest.modules.length === 0) {
+            throw new Error('manifest.modules must be a non-empty array');
+          }
+          for (const [i, module] of manifest.modules.entries()) {
+            if (!module.type || !module.uuid || !module.version) {
+              throw new Error(`manifest.modules[${i}] is missing type, uuid, or version`);
+            }
+          }
+          console.log('manifest.json: valid JSON and required Bedrock fields present');
+          NODE
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
           cp bedrock-pack/scripts/main.js /tmp/wecide-main.mjs
           node --check /tmp/wecide-main.mjs
-      - name: Package mcpack
+          echo "main.js: syntax valid"
+
+      - name: Build .mcpack archive
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
           cd bedrock-pack
           zip -r ../dist/WECIDE.mcpack manifest.json scripts README.md
-      - uses: actions/upload-artifact@v4
+          cd ..
+          test -s dist/WECIDE.mcpack
+          unzip -t dist/WECIDE.mcpack
+          echo "WECIDE.mcpack: archive integrity valid"
+
+      - name: Upload installable pack artifact
+        uses: actions/upload-artifact@v4
         with:
           name: WECIDE-Bedrock-pack
           path: dist/WECIDE.mcpack
