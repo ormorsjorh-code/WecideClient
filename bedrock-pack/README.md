@@ -1,4 +1,4 @@
-# WECIDE Bedrock utilities — 1.5.0
+# WECIDE Bedrock utilities — 1.6.0
 
 Android launcher companion and Minecraft Bedrock Behavior Pack. This pack is an API-based utility pack, not a modified Minecraft APK or an injected client.
 
