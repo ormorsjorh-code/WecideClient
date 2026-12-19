@@ -37,6 +37,8 @@ function settingsFor(player) {
     coordinates: true,
     dimension: true,
     clock: false,
+    health: true,
+    hunger: true,
     healthAlerts: true,
     hungerAlerts: true
   });
@@ -60,14 +62,16 @@ function openSettings(player) {
     .toggle("Coordinates", s.coordinates)
     .toggle("Dimension", s.dimension)
     .toggle("World time", s.clock)
+    .toggle("Show health", s.health)
+    .toggle("Show hunger", s.hunger)
     .toggle("Health warnings", s.healthAlerts)
     .toggle("Hunger warnings", s.hungerAlerts)
     .show(player)
     .then(result => {
       if (result.canceled || !result.formValues) return;
-      const [coordinates, dimension, clock, healthAlerts, hungerAlerts] = result.formValues;
+      const [coordinates, dimension, clock, health, hunger, healthAlerts, hungerAlerts] = result.formValues;
       savePlayerJson(player, SETTINGS_KEY, {
-        coordinates, dimension, clock, healthAlerts, hungerAlerts
+        coordinates, dimension, clock, health, hunger, healthAlerts, hungerAlerts
       });
       tell(player, "Settings saved.");
     })
@@ -78,26 +82,37 @@ function openWaypoints(player) {
   const points = playerJson(player, WAYPOINT_KEY, {});
   const form = new ActionFormData().title("WECIDE • Waypoints")
     .body("Save your current position and view saved coordinates. WECIDE does not teleport you.")
-    .button("Save current position as HOME")
+    .button("Save HOME")
+    .button("Save point A")
+    .button("Save point B")
+    .button("Save point C")
     .button("Show saved waypoints")
     .button("Back");
   form.show(player).then(result => {
     if (result.canceled) return;
-    if (result.selection === 0) {
+    if (result.selection >= 0 && result.selection <= 3) {
       const p = player.location;
-      points.HOME = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id };
+      const name = ["HOME", "A", "B", "C"][result.selection];
+      points[name] = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id };
       savePlayerJson(player, WAYPOINT_KEY, points);
-      tell(player, "HOME saved.");
-    } else if (result.selection === 1) {
+      tell(player, name + " saved.");
+    } else if (result.selection === 4) {
       const entries = Object.entries(points);
       if (!entries.length) return tell(player, "No saved waypoints yet.");
       tell(player, entries.map(([name, p]) =>
         name + ": " + p.x + ", " + p.y + ", " + p.z + " (" + dimensionName(p.dimension) + ")"
       ).join("\n"));
-    } else {
+    } else if (result.selection === 5) {
       openMain(player);
     }
   }).catch(() => tell(player, "Could not open waypoints."));
+}
+
+
+function showStatus(player) {
+  const h = player.getComponent("minecraft:health");
+  const f = player.getComponent("minecraft:player.hunger");
+  tell(player, "Health: " + (h ? h.currentValue : "unavailable") + " • Hunger: " + (f ? f.currentValue : "unavailable"));
 }
 
 function openMain(player) {
@@ -106,13 +121,15 @@ function openMain(player) {
     .body("Bedrock utilities • Choose a section")
     .button("HUD settings")
     .button("Waypoints")
+    .button("Quick status")
     .button("About")
     .show(player)
     .then(result => {
       if (result.canceled) return;
       if (result.selection === 0) openSettings(player);
       if (result.selection === 1) openWaypoints(player);
-      if (result.selection === 2) tell(player, "WECIDE 1.0.0 • Supported Bedrock Script API features only.");
+      if (result.selection === 2) showStatus(player);
+      if (result.selection === 3) tell(player, "WECIDE prototype • Supported Bedrock Script API only.");
     })
     .catch(() => tell(player, "Could not open menu."));
 }
@@ -132,6 +149,8 @@ system.runInterval(() => {
     if (s.coordinates) parts.push("§dXYZ §f" + Math.floor(p.x) + " " + Math.floor(p.y) + " " + Math.floor(p.z));
     if (s.dimension) parts.push("§d" + dimensionName(player.dimension.id));
     if (s.clock) parts.push("§dDay §f" + world.getDay());
+    if (s.health) { const h = player.getComponent("minecraft:health"); if (h) parts.push("§cHP §f" + Math.ceil(h.currentValue)); }
+    if (s.hunger) { const f = player.getComponent("minecraft:player.hunger"); if (f) parts.push("§6Food §f" + Math.ceil(f.currentValue)); }
     if (parts.length) player.onScreenDisplay.setActionBar(parts.join(" §8|§r "));
 
     if (s.healthAlerts) {
