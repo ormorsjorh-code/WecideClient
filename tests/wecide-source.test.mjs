@@ -36,3 +36,14 @@ test("core gameplay utility features are wired to menu or HUD", () => {
 test("unsafe automatic combat and process injection are absent", () => {
   assert.doesNotMatch(source, /attackEntity|.attack\s*\(|process memory|injector/i);
 });
+
+test("HUD settings expose refresh cadence and welcome-message controls", () => {
+  assert.match(source, /slider\("HUD refresh \\(seconds\\)", 1, 5, 1, s\.refreshSeconds\)/);
+  assert.match(source, /toggle\("Welcome message", s\.welcome\)/);
+  assert.match(source, /refreshSeconds:v\[16\]/);
+});
+
+test("waypoint rename avoids overwriting and preserves current selection", () => {
+  assert.match(source, /hasOwnProperty\.call\(points, next\)/);
+  assert.match(source, /wecide:selected_waypoint", next/);
+});
