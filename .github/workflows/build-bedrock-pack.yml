@@ -1,0 +1,34 @@
+name: Build WECIDE Bedrock pack
+
+on:
+  push:
+    paths:
+      - "bedrock-pack/**"
+      - ".github/workflows/build-bedrock-pack.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('bedrock-pack/manifest.json','utf8')); console.log('manifest.json: valid JSON')"
+      - name: Validate JavaScript syntax
+        run: |
+          cp bedrock-pack/scripts/main.js /tmp/wecide-main.mjs
+          node --check /tmp/wecide-main.mjs
+      - name: Package mcpack
+        run: |
+          mkdir -p dist
+          cd bedrock-pack
+          zip -r ../dist/WECIDE.mcpack manifest.json scripts README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WECIDE-Bedrock-pack
+          path: dist/WECIDE.mcpack
+          if-no-files-found: error
+          retention-days: 30
