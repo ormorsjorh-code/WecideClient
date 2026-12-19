@@ -1,0 +1,152 @@
+import { world, system } from "@minecraft/server";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+
+const PREFIX = "§5[WECIDE]§r ";
+const SETTINGS_KEY = "wecide:settings:";
+const WAYPOINT_KEY = "wecide:waypoints:";
+const TICK_INTERVAL = 20;
+
+function readJson(key, fallback) {
+  try {
+    const raw = world.getDynamicProperty(key);
+    return typeof raw === "string" ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  world.setDynamicProperty(key, JSON.stringify(value));
+}
+
+function settingsFor(player) {
+  return readJson(SETTINGS_KEY + player.id, {
+    coordinates: true,
+    dimension: true,
+    clock: false,
+    healthAlerts: true,
+    hungerAlerts: true
+  });
+}
+
+function tell(player, message) {
+  player.sendMessage(PREFIX + message);
+}
+
+function dimensionName(id) {
+  if (id === "minecraft:overworld") return "Overworld";
+  if (id === "minecraft:nether") return "Nether";
+  if (id === "minecraft:the_end") return "The End";
+  return id;
+}
+
+function openSettings(player) {
+  const s = settingsFor(player);
+  new ModalFormData()
+    .title("WECIDE • HUD settings")
+    .toggle("Coordinates", s.coordinates)
+    .toggle("Dimension", s.dimension)
+    .toggle("World time", s.clock)
+    .toggle("Health warnings", s.healthAlerts)
+    .toggle("Hunger warnings", s.hungerAlerts)
+    .show(player)
+    .then(result => {
+      if (result.canceled || !result.formValues) return;
+      const [coordinates, dimension, clock, healthAlerts, hungerAlerts] = result.formValues;
+      writeJson(SETTINGS_KEY + player.id, {
+        coordinates, dimension, clock, healthAlerts, hungerAlerts
+      });
+      tell(player, "Settings saved.");
+    })
+    .catch(() => tell(player, "Could not open settings."));
+}
+
+function openWaypoints(player) {
+  const points = readJson(WAYPOINT_KEY + player.id, {});
+  const form = new ActionFormData().title("WECIDE • Waypoints")
+    .body("Save your current position or teleport to a saved point (teleport requires cheats/permission).")
+    .button("Save current position as HOME")
+    .button("Show saved waypoints")
+    .button("Back");
+  form.show(player).then(result => {
+    if (result.canceled) return;
+    if (result.selection === 0) {
+      const p = player.location;
+      points.HOME = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id };
+      writeJson(WAYPOINT_KEY + player.id, points);
+      tell(player, "HOME saved.");
+    } else if (result.selection === 1) {
+      const entries = Object.entries(points);
+      if (!entries.length) return tell(player, "No saved waypoints yet.");
+      tell(player, entries.map(([name, p]) =>
+        name + ": " + p.x + ", " + p.y + ", " + p.z + " (" + dimensionName(p.dimension) + ")"
+      ).join("\n"));
+    } else {
+      openMain(player);
+    }
+  }).catch(() => tell(player, "Could not open waypoints."));
+}
+
+function openMain(player) {
+  new ActionFormData()
+    .title("§5WECIDE")
+    .body("Bedrock utilities • Choose a section")
+    .button("HUD settings")
+    .button("Waypoints")
+    .button("About")
+    .show(player)
+    .then(result => {
+      if (result.canceled) return;
+      if (result.selection === 0) openSettings(player);
+      if (result.selection === 1) openWaypoints(player);
+      if (result.selection === 2) tell(player, "WECIDE 1.0.0 • Supported Bedrock Script API features only.");
+    })
+    .catch(() => tell(player, "Could not open menu."));
+}
+
+world.afterEvents.itemUse.subscribe(event => {
+  if (event.itemStack.typeId === "minecraft:compass") {
+    openMain(event.source);
+  }
+});
+
+system.runInterval(() => {
+  for (const player of world.getAllPlayers()) {
+    const s = settingsFor(player);
+    const p = player.location;
+    const parts = [];
+    if (s.coordinates) parts.push("§dXYZ §f" + Math.floor(p.x) + " " + Math.floor(p.y) + " " + Math.floor(p.z));
+    if (s.dimension) parts.push("§d" + dimensionName(player.dimension.id));
+    if (s.clock) parts.push("§dDay §f" + world.getDay());
+    if (parts.length) player.onScreenDisplay.setActionBar(parts.join(" §8|§r "));
+
+    if (s.healthAlerts) {
+      const health = player.getComponent("minecraft:health");
+      if (health && health.currentValue <= 6 && health.currentValue > 0) {
+        const last = player.getDynamicProperty("wecide:last_health_alert");
+        if (last !== world.getDay() + ":" + Math.floor(world.getAbsoluteTime() / 100)) {
+          player.sendMessage("§c[WECIDE] Low health!");
+          player.setDynamicProperty("wecide:last_health_alert", world.getDay() + ":" + Math.floor(world.getAbsoluteTime() / 100));
+        }
+      }
+    }
+
+    if (s.hungerAlerts) {
+      const hunger = player.getComponent("minecraft:player.hunger");
+      if (hunger && hunger.currentValue <= 6) {
+        const last = player.getDynamicProperty("wecide:last_hunger_alert");
+        const bucket = Math.floor(world.getAbsoluteTime() / 200);
+        if (last !== bucket) {
+          player.sendMessage("§6[WECIDE] Hunger is low.");
+          player.setDynamicProperty("wecide:last_hunger_alert", bucket);
+        }
+      }
+    }
+  }
+}, TICK_INTERVAL);
+
+world.afterEvents.playerSpawn.subscribe(event => {
+  if (event.initialSpawn) {
+    event.player.sendMessage(PREFIX + "Loaded. Use a compass to open the menu.");
+  }
+});
