@@ -206,8 +206,14 @@ function showInventory(player) {
 }
 function showNearby(player) {
   const list = nearbyEntities(player, 16);
+  const living = list.filter(e => healthOf(e));
+  const lines = living.slice(0, 8).map(e => {
+    const h = healthOf(e);
+    return e.typeId.replace("minecraft:", "") + " • " + Math.round(distance(player.location, e.location)) +
+      "m • HP " + Math.ceil(h.currentValue) + "/" + Math.ceil(h.effectiveMax);
+  });
   tell(player, "Entities within 16 blocks: " + list.length +
-    " • with health: " + list.filter(e => healthOf(e)).length);
+    " • with health: " + living.length + (lines.length ? "\\n" + lines.join("\\n") : ""));
 }
 function showWorldInfo(player) {
   const s = settingsFor(player), biome = currentBiome(player);
