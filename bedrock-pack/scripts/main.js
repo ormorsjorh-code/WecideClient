@@ -201,8 +201,8 @@ function showInventory(player) {
   }
   const lines = [...totals.entries()].sort((a,b) => a[0].localeCompare(b[0]))
     .map(([id,count]) => id.replace("minecraft:","") + " ×" + count);
-  tell(player, "Inventory: " + occupied + "/" + container.size + " slots used\\n" +
-    (lines.length ? lines.join("\\n") : "Empty"));
+  tell(player, "Inventory: " + occupied + "/" + container.size + " slots used\n" +
+    (lines.length ? lines.join("\n") : "Empty"));
 }
 function showNearby(player) {
   const list = nearbyEntities(player, 16);
@@ -230,8 +230,9 @@ function openMain(player) {
         case 4: showEffects(player); break;
         case 5: showNearby(player); break;
         case 6: showWorldInfo(player); break;
-        case 7: showProfiles(player); break;
-        case 8: { const s=settingsFor(player); s.language=s.language==="ru"?"en":"ru"; saveSettings(player,s); tell(player,"Language: "+s.language); break; }
+        case 7: showInventory(player); break;
+        case 8: showProfiles(player); break;
+        case 9: { const s=settingsFor(player); s.language=s.language==="ru"?"en":"ru"; saveSettings(player,s); tell(player,"Language: "+s.language); break; }
         case 10: new ModalFormData().title("WECIDE • Prefix").textField("Prefix (max 16 chars)", "[WECIDE] ", settingsFor(player).prefix.replace(/§./g,"").slice(0,16))
           .show(player).then(x=>{ if(!x.canceled&&x.formValues){const s=settingsFor(player);s.prefix=String(x.formValues[0]||"").slice(0,16)+"§r ";saveSettings(player,s);tell(player,"Prefix saved.");}}); break;
         case 11: saveSettings(player,{...DEFAULTS}); tell(player,"Settings reset."); break;
