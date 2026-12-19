@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync("bedrock-pack/scripts/main.js", "utf8");
+const manifest = JSON.parse(readFileSync("bedrock-pack/manifest.json", "utf8"));
+
+test("manifest has the expected script entry and dependencies", () => {
+  assert.equal(manifest.format_version, 2);
+  assert.equal(manifest.modules[0].entry, "scripts/main.js");
+  assert.deepEqual(manifest.dependencies.map(x => x.module_name).sort(),
+    ["@minecraft/server", "@minecraft/server-ui"].sort());
+});
+
+test("source parses as an ES module", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const result = spawnSync(process.execPath, ["--check", "bedrock-pack/scripts/main.js"], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
+
+test("core gameplay utility features are wired to menu or HUD", () => {
+  for (const token of [
+    "showSettings", "showWaypoints", "showProfiles", "showStatus",
+    "showArmor", "showEffects", "showNearby", "showWorldInfo",
+    "updateHud", "checkAlerts", "saveProfile", "loadProfile",
+    "minecraft:durability", "minecraft:equippable", "minecraft:inventory",
+    "getEffects()", "getBiome(", "getEntities("
+  ]) assert.ok(source.includes(token), "missing feature wiring: " + token);
+});
+
+test("unsafe automatic combat and process injection are absent", () => {
+  assert.doesNotMatch(source, /attackEntity|.attack\s*\(|process memory|injector/i);
+});
