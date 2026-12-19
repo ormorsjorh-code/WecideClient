@@ -1,0 +1,29 @@
+name: WECIDE AI CI
+
+on:
+  push:
+    paths:
+      - "wecide-ai/**"
+      - ".github/workflows/wecide-ai.yml"
+  pull_request:
+    paths:
+      - "wecide-ai/**"
+      - ".github/workflows/wecide-ai.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server syntax
+        run: node --check wecide-ai/server/index.js
+      - name: Install web dependencies
+        working-directory: wecide-ai/web
+        run: npm install
+      - name: Build web client
+        working-directory: wecide-ai/web
+        run: npm run build
