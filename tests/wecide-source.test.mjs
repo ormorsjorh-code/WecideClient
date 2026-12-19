@@ -14,7 +14,12 @@ test("manifest has the expected script entry and dependencies", () => {
 
 test("source parses as an ES module", async () => {
   const { spawnSync } = await import("node:child_process");
-  const result = spawnSync(process.execPath, ["--check", "bedrock-pack/scripts/main.js"], { encoding: "utf8" });
+  const { writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const temp = join(tmpdir(), "wecide-main-check.mjs");
+  writeFileSync(temp, source);
+  const result = spawnSync(process.execPath, ["--check", temp], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
